@@ -1,0 +1,15 @@
+{
+  "name": "lab7_dom_week7",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Week 7 DOM Manipulation lab tasks (Task 1-7).",
+  "type": "commonjs",
+  "scripts": {
+    "task6": "node Task6_ProductAPI.js",
+    "task7": "node Task7_StudentSearchAPI.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
+

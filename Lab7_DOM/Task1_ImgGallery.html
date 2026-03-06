@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Task 1 - Image Gallery with Filtering and Modal</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #e5e7eb;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1100px;
+      background: radial-gradient(circle at top left, #1e293b, #020617);
+      border-radius: 18px;
+      padding: 24px 28px 32px;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: #e5e7eb;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+
+    .pill {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      background: rgba(15, 118, 110, 0.15);
+      color: #6ee7b7;
+      border-radius: 999px;
+      padding: 4px 10px;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      margin-bottom: 18px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: radial-gradient(circle at top left, #020617, #020617);
+      color: #e5e7eb;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease, box-shadow 120ms ease, color 150ms ease;
+    }
+
+    .filter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #6b7280;
+    }
+
+    .filter-btn[data-category="all"] .filter-dot {
+      background: conic-gradient(from 90deg, #22c55e, #0ea5e9, #f97316, #22c55e);
+    }
+
+    .filter-btn[data-category="Nature"] .filter-dot {
+      background: linear-gradient(135deg, #22c55e, #a3e635);
+    }
+
+    .filter-btn[data-category="Architecture"] .filter-dot {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    }
+
+    .filter-btn[data-category="Animals"] .filter-dot {
+      background: linear-gradient(135deg, #f97316, #fb923c);
+    }
+
+    .filter-btn.active {
+      background: radial-gradient(circle at top left, rgba(34, 211, 238, 0.12), rgba(15, 23, 42, 0.9));
+      border-color: #22c55e;
+      color: #bbf7d0;
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.5), 0 10px 30px rgba(15, 118, 110, 0.45);
+      transform: translateY(-0.5px);
+    }
+
+    .filter-btn:hover:not(.active) {
+      background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.12), rgba(15, 23, 42, 0.95));
+      border-color: rgba(148, 163, 184, 0.9);
+      transform: translateY(-0.5px);
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.7);
+    }
+
+    .legend {
+      font-size: 11px;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #22c55e, #0ea5e9);
+    }
+
+    .grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: radial-gradient(circle at top left, rgba(30, 64, 175, 0.5), rgba(15, 23, 42, 0.96));
+      cursor: pointer;
+      transform-origin: center;
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, opacity 200ms ease;
+    }
+
+    .card-img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+      filter: saturate(1.15) contrast(1.03);
+      transition: transform 160ms ease, filter 160ms ease;
+    }
+
+    .card-body {
+      padding: 9px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    .card-category {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      color: #e5e7eb;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+    }
+
+    .card-category[data-category="Nature"] {
+      border-color: rgba(34, 197, 94, 0.9);
+      color: #bbf7d0;
+    }
+
+    .card-category[data-category="Architecture"] {
+      border-color: rgba(56, 189, 248, 0.9);
+      color: #bae6fd;
+    }
+
+    .card-category[data-category="Animals"] {
+      border-color: rgba(249, 115, 22, 0.9);
+      color: #fed7aa;
+    }
+
+    .card-desc {
+      font-size: 11px;
+      color: #9ca3af;
+      height: 30px;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: translateY(-3px) scale(1.01);
+      border-color: rgba(56, 189, 248, 0.9);
+      box-shadow: 0 18px 45px rgba(8, 47, 73, 0.95);
+    }
+
+    .card:hover .card-img {
+      transform: scale(1.03);
+      filter: saturate(1.25) contrast(1.06);
+    }
+
+    .card::after {
+      content: "View";
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.85);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .card:hover::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      font-size: 13px;
+      color: #9ca3af;
+      padding: 22px 12px;
+      border-radius: 14px;
+      border: 1px dashed rgba(148, 163, 184, 0.5);
+      background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.12), rgba(15, 23, 42, 0.95));
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.94), rgba(15, 23, 42, 0.98));
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.02);
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 40;
+    }
+
+    .modal-backdrop.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 740px;
+      background: radial-gradient(circle at top left, #1f2937, #020617);
+      border-radius: 22px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 30px 120px rgba(15, 23, 42, 0.96);
+      overflow: hidden;
+      transform: translateY(12px) scale(0.98);
+      opacity: 0;
+      transition: transform 200ms cubic-bezier(0.19, 1, 0.22, 1), opacity 190ms ease;
+    }
+
+    .modal-backdrop.visible .modal {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.12), rgba(15, 23, 42, 0.96));
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .modal-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .modal-meta-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .modal-meta-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+    }
+
+    .modal-close {
+      border: 1px solid rgba(148, 163, 184, 0.75);
+      background: radial-gradient(circle at top left, #020617, #020617);
+      color: #e5e7eb;
+      border-radius: 999px;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(15, 23, 42, 0.9);
+      border-color: #f97316;
+      transform: translateY(-0.5px) scale(1.02);
+    }
+
+    .modal-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.25fr);
+      gap: 0;
+    }
+
+    .modal-image-wrap {
+      position: relative;
+      overflow: hidden;
+      border-right: 1px solid rgba(15, 23, 42, 0.9);
+    }
+
+    .modal-image {
+      width: 100%;
+      height: 290px;
+      object-fit: cover;
+      display: block;
+      filter: saturate(1.1);
+    }
+
+    .modal-image-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, transparent, rgba(15, 23, 42, 0.5));
+      pointer-events: none;
+    }
+
+    .modal-caption-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #e5e7eb;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      border: 1px solid rgba(148, 163, 184, 0.9);
+    }
+
+    .modal-details {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-desc {
+      font-size: 12px;
+      color: #d1d5db;
+      line-height: 1.5;
+    }
+
+    .modal-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .meta-block {
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+
+    .meta-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #6b7280;
+      margin-bottom: 3px;
+    }
+
+    .meta-value {
+      color: #e5e7eb;
+    }
+
+    .modal-footer {
+      padding: 10px 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(15, 23, 42, 0.95);
+      background: radial-gradient(circle at bottom right, rgba(37, 99, 235, 0.22), rgba(15, 23, 42, 0.98));
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 768px) {
+      .modal-body {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .modal-image {
+        height: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Task 1 · Image Gallery</h1>
+        <p class="subtitle">DOM filtering, event delegation, modal view.</p>
+      </div>
+      <span class="pill">DOM Manipulation · Week 7</span>
+    </header>
+
+    <div class="toolbar">
+      <div class="filters" id="filterBar">
+        <button class="filter-btn active" data-category="all">
+          <span class="filter-dot"></span>
+          All
+        </button>
+        <button class="filter-btn" data-category="Nature">
+          <span class="filter-dot"></span>
+          Nature
+        </button>
+        <button class="filter-btn" data-category="Architecture">
+          <span class="filter-dot"></span>
+          Architecture
+        </button>
+        <button class="filter-btn" data-category="Animals">
+          <span class="filter-dot"></span>
+          Animals
+        </button>
+      </div>
+
+      <div class="legend">
+        <span><span class="legend-dot"></span> Click any card to open modal</span>
+      </div>
+    </div>
+
+    <div class="grid" id="galleryGrid">
+      <!-- Cards are injected dynamically -->
+    </div>
+
+    <p class="hint">All items are generated from a JavaScript array of objects (imageURL, title, category, description). Filtering and modal behavior use dataset attributes, <code>classList</code>, and event delegation.</p>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" data-role="backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="modalTitle">Title</div>
+          <div class="modal-meta">
+            <span class="modal-meta-dot"></span>
+            <span id="modalCategoryTag" class="modal-meta-tag">Category</span>
+            <span id="modalIndexInfo"></span>
+          </div>
+        </div>
+        <button class="modal-close" id="modalCloseBtn" aria-label="Close">
+          ×
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-image-wrap">
+          <img id="modalImage" class="modal-image" src="" alt="" />
+          <div class="modal-image-overlay"></div>
+          <span class="modal-caption-badge" id="modalBadge">Preview</span>
+        </div>
+        <div class="modal-details">
+          <p class="modal-desc" id="modalDescription"></p>
+
+          <div class="modal-meta-grid">
+            <div class="meta-block">
+              <div class="meta-label">Category</div>
+              <div class="meta-value" id="modalCategoryMeta"></div>
+            </div>
+            <div class="meta-block">
+              <div class="meta-label">Image URL</div>
+              <div class="meta-value" id="modalUrlMeta"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="chip-row">
+          <span class="chip">Click outside or × to close</span>
+          <span class="chip">Keyboard: Esc</span>
+        </div>
+        <span id="modalCounter"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const images = [
+        {
+          id: 1,
+          title: "Emerald Valley",
+          category: "Nature",
+          imageURL: "https://images.pexels.com/photos/240040/pexels-photo-240040.jpeg",
+          description: "Soft morning light spills across a quiet valley framed by distant mountains and evergreen trees."
+        },
+        {
+          id: 2,
+          title: "City After Rain",
+          category: "Architecture",
+          imageURL: "https://images.pexels.com/photos/373912/pexels-photo-373912.jpeg",
+          description: "Reflections of skyscrapers shimmer on wet streets as the city starts glowing after rainfall."
+        },
+        {
+          id: 3,
+          title: "Fox in Motion",
+          category: "Animals",
+          imageURL: "https://images.pexels.com/photos/2295744/pexels-photo-2295744.jpeg",
+          description: "A curious fox pauses mid-step, its fur catching warm golden light against a blurred forest backdrop."
+        },
+        {
+          id: 4,
+          title: "Glacier Lake",
+          category: "Nature",
+          imageURL: "https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg",
+          description: "A mirror-still glacial lake reflects towering peaks and a sky dusted with clouds."
+        },
+        {
+          id: 5,
+          title: "Old Town Lines",
+          category: "Architecture",
+          imageURL: "https://images.pexels.com/photos/681331/pexels-photo-681331.jpeg",
+          description: "Narrow alleyways, balconies, and windows create a repeating pattern of lines in the historic quarter."
+        },
+        {
+          id: 6,
+          title: "Gentle Giant",
+          category: "Animals",
+          imageURL: "https://images.pexels.com/photos/66898/elephant-animal-asia-big-66898.jpeg",
+          description: "An elephant calmly walks across dusty ground, framed against a hazy savanna horizon."
+        }
+      ];
+
+      const galleryGrid = document.getElementById("galleryGrid");
+      const filterBar = document.getElementById("filterBar");
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+      const modalImage = document.getElementById("modalImage");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalDescription = document.getElementById("modalDescription");
+      const modalCategoryTag = document.getElementById("modalCategoryTag");
+      const modalCategoryMeta = document.getElementById("modalCategoryMeta");
+      const modalUrlMeta = document.getElementById("modalUrlMeta");
+      const modalIndexInfo = document.getElementById("modalIndexInfo");
+      const modalCounter = document.getElementById("modalCounter");
+      const modalBadge = document.getElementById("modalBadge");
+
+      let activeCategory = "all";
+
+      function renderGallery() {
+        galleryGrid.innerHTML = "";
+        const filtered = images.filter(function (img) {
+          if (activeCategory === "all") return true;
+          return img.category === activeCategory;
+        });
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No images in this category. Choose another filter.";
+          galleryGrid.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (img, index) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.dataset.id = String(img.id);
+          card.dataset.index = String(index + 1);
+          card.dataset.category = img.category;
+
+          const imageEl = document.createElement("img");
+          imageEl.className = "card-img";
+          imageEl.src = img.imageURL;
+          imageEl.alt = img.title;
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          const headerRow = document.createElement("div");
+          headerRow.className = "card-title-row";
+
+          const title = document.createElement("h2");
+          title.className = "card-title";
+          title.textContent = img.title;
+
+          const categoryBadge = document.createElement("span");
+          categoryBadge.className = "card-category";
+          categoryBadge.dataset.category = img.category;
+          categoryBadge.textContent = img.category;
+
+          headerRow.appendChild(title);
+          headerRow.appendChild(categoryBadge);
+
+          const desc = document.createElement("p");
+          desc.className = "card-desc";
+          desc.textContent = img.description;
+
+          body.appendChild(headerRow);
+          body.appendChild(desc);
+
+          card.appendChild(imageEl);
+          card.appendChild(body);
+
+          galleryGrid.appendChild(card);
+        });
+      }
+
+      function setActiveFilterButton(category) {
+        const buttons = filterBar.querySelectorAll(".filter-btn");
+        buttons.forEach(function (btn) {
+          if (btn.dataset.category === category) {
+            btn.classList.add("active");
+          } else {
+            btn.classList.remove("active");
+          }
+        });
+      }
+
+      function openModalByCard(card) {
+        const id = Number(card.dataset.id);
+        const image = images.find(function (img) {
+          return img.id === id;
+        });
+        if (!image) return;
+
+        const visibleImages = images.filter(function (img) {
+          return activeCategory === "all" || img.category === activeCategory;
+        });
+        const indexInVisible = visibleImages.findIndex(function (img) {
+          return img.id === id;
+        });
+
+        modalImage.src = image.imageURL;
+        modalImage.alt = image.title;
+        modalTitle.textContent = image.title;
+        modalDescription.textContent = image.description;
+        modalCategoryTag.textContent = image.category;
+        modalCategoryMeta.textContent = image.category;
+        modalUrlMeta.textContent = image.imageURL;
+
+        if (indexInVisible !== -1) {
+          const position = indexInVisible + 1;
+          modalIndexInfo.textContent = "Image " + position + " of " + visibleImages.length + " in current filter";
+          modalCounter.textContent = "Showing " + position + " / " + visibleImages.length + " · Category: " + image.category;
+        } else {
+          modalIndexInfo.textContent = "";
+          modalCounter.textContent = "";
+        }
+
+        modalBadge.textContent = image.category + " · Preview";
+        modalBackdrop.classList.add("visible");
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.remove("visible");
+      }
+
+      filterBar.addEventListener("click", function (event) {
+        const button = event.target.closest(".filter-btn");
+        if (!button) return;
+        const category = button.dataset.category;
+        if (!category || category === activeCategory) return;
+        activeCategory = category;
+        setActiveFilterButton(category);
+        renderGallery();
+      });
+
+      galleryGrid.addEventListener("click", function (event) {
+        const card = event.target.closest(".card");
+        if (!card) return;
+        openModalByCard(card);
+      });
+
+      modalCloseBtn.addEventListener("click", function () {
+        closeModal();
+      });
+
+      modalBackdrop.addEventListener("click", function (event) {
+        if (event.target.dataset.role === "backdrop") {
+          closeModal();
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          closeModal();
+        }
+      });
+
+      renderGallery();
+    })();
+  </script>
+</body>
+</html>
+

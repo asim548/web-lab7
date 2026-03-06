@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task 5 - Nested Table with Sort & Search</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0b1220, #020617);
+      color: #e5e7eb;
+      padding: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,0.22);
+      background: rgba(2,6,23,0.58);
+      box-shadow: 0 26px 100px rgba(2,6,23,0.75);
+      overflow: hidden;
+    }
+    header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+      background: radial-gradient(circle at top left, rgba(30,41,59,0.9), rgba(2,6,23,0.7));
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: 0.02em; }
+    .meta { color: #9ca3af; font-size: 12px; }
+    .toolbar {
+      padding: 12px 18px;
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
+      gap: 10px;
+      align-items: center;
+    }
+    input, button {
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(15,23,42,0.85);
+      color: #e5e7eb;
+      padding: 10px 12px;
+      font-size: 12px;
+      outline: none;
+    }
+    button { cursor: pointer; transition: transform 120ms ease, border-color 120ms ease, background 120ms ease; }
+    button:hover { transform: translateY(-1px); border-color: rgba(34,197,94,0.75); background: rgba(2,6,23,0.65); }
+    .pill {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.35);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,0.16); }
+
+    .stage { padding: 14px 18px 20px; overflow: auto; }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148,163,184,0.22);
+      background: rgba(2,6,23,0.55);
+    }
+    th, td {
+      padding: 10px 10px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(148,163,184,0.14);
+      vertical-align: top;
+      text-align: left;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+      background: rgba(15,23,42,0.85);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: #e5e7eb; }
+    .sort-ind { color: #6b7280; margin-left: 6px; font-size: 10px; }
+
+    .student-row {
+      background: rgba(15,23,42,0.55);
+    }
+    .student-row.bad {
+      background: rgba(239,68,68,0.10);
+    }
+    .student-row .name-cell {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .toggle {
+      width: 26px;
+      height: 26px;
+      border-radius: 10px;
+      border: 1px solid rgba(148,163,184,0.28);
+      background: rgba(2,6,23,0.6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: none;
+    }
+    .toggle:hover { border-color: rgba(56,189,248,0.75); }
+    .toggle span { display: inline-block; transform: translateY(-0.5px); }
+
+    .course-row {
+      background: rgba(2,6,23,0.45);
+      color: #cbd5e1;
+    }
+    .course-row td { padding-top: 8px; padding-bottom: 8px; }
+    .course-row .indent { padding-left: 44px; color: #9ca3af; }
+    .course-row.bad { background: rgba(239,68,68,0.10); }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.35);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #cbd5e1;
+    }
+    .tag.bad { border-color: rgba(239,68,68,0.55); color: #fecaca; }
+    .tag.ok { border-color: rgba(34,197,94,0.55); color: #bbf7d0; }
+    .muted { color: #9ca3af; }
+    .note {
+      padding: 0 18px 16px;
+      color: #9ca3af;
+      font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .toolbar { grid-template-columns: minmax(0, 1fr); }
+      th, td { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Task 5 · Nested Table</h1>
+        <div class="meta">Sort · Search (name/course) · Nested course rows · Score threshold highlighting · Expand/Collapse</div>
+      </div>
+      <div class="meta" id="summaryText">—</div>
+    </header>
+
+    <div class="toolbar">
+      <input id="searchInput" placeholder="Search by student name or course (e.g., Ali, DB, JavaScript)..." />
+      <button id="expandAllBtn">Expand all</button>
+      <button id="collapseAllBtn">Collapse all</button>
+    </div>
+
+    <div class="stage">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th style="width: 44%;">Student</th>
+            <th class="sortable" data-sort="avg">Average <span class="sort-ind" id="indAvg">—</span></th>
+            <th class="sortable" data-sort="courses">Courses <span class="sort-ind" id="indCourses">—</span></th>
+            <th class="sortable" data-sort="name">Name <span class="sort-ind" id="indName">—</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <!-- rows injected -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      Rows are highlighted <span class="tag bad">red</span> when any course score is &lt; 50. Use the arrow button to expand/collapse nested course rows.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const FAIL_THRESHOLD = 50;
+
+      const students = [
+        {
+          id: "s1",
+          name: "Ali",
+          courses: [
+            { name: "Web Engineering", score: 78 },
+            { name: "Database Systems", score: 42 },
+            { name: "Operating Systems", score: 66 }
+          ]
+        },
+        {
+          id: "s2",
+          name: "Ayesha",
+          courses: [
+            { name: "Web Engineering", score: 88 },
+            { name: "Data Structures", score: 73 }
+          ]
+        },
+        {
+          id: "s3",
+          name: "Hassan",
+          courses: [
+            { name: "Computer Networks", score: 49 },
+            { name: "Software Testing", score: 58 },
+            { name: "AI Fundamentals", score: 61 }
+          ]
+        },
+        {
+          id: "s4",
+          name: "Sara",
+          courses: [
+            { name: "Mobile App Dev", score: 91 },
+            { name: "Human Computer Interaction", score: 84 }
+          ]
+        }
+      ];
+
+      const el = {
+        searchInput: document.getElementById("searchInput"),
+        expandAllBtn: document.getElementById("expandAllBtn"),
+        collapseAllBtn: document.getElementById("collapseAllBtn"),
+        tbody: document.getElementById("tbody"),
+        summaryText: document.getElementById("summaryText"),
+        tbl: document.getElementById("tbl"),
+        indAvg: document.getElementById("indAvg"),
+        indCourses: document.getElementById("indCourses"),
+        indName: document.getElementById("indName")
+      };
+
+      // state
+      let expanded = new Map(); // studentId -> boolean
+      let sortKey = "name"; // "name" | "avg" | "courses"
+      let sortDir = "asc";  // "asc" | "desc"
+      let query = "";
+
+      function avgScore(s) {
+        const sum = s.courses.reduce((a, c) => a + c.score, 0);
+        return s.courses.length ? sum / s.courses.length : 0;
+      }
+
+      function hasFailingCourse(s) {
+        return s.courses.some(c => c.score < FAIL_THRESHOLD);
+      }
+
+      function normalize(str) {
+        return String(str || "").toLowerCase().trim();
+      }
+
+      function matchesQuery(s, q) {
+        if (!q) return true;
+        const nameOk = normalize(s.name).includes(q);
+        const courseOk = s.courses.some(c => normalize(c.name).includes(q));
+        return nameOk || courseOk;
+      }
+
+      function getVisibleStudents() {
+        const q = query;
+        let arr = students.filter(s => matchesQuery(s, q));
+        arr = arr.slice().sort((a, b) => {
+          let av, bv;
+          if (sortKey === "avg") {
+            av = avgScore(a);
+            bv = avgScore(b);
+          } else if (sortKey === "courses") {
+            av = a.courses.length;
+            bv = b.courses.length;
+          } else {
+            av = normalize(a.name);
+            bv = normalize(b.name);
+          }
+          if (av < bv) return sortDir === "asc" ? -1 : 1;
+          if (av > bv) return sortDir === "asc" ? 1 : -1;
+          return 0;
+        });
+        return arr;
+      }
+
+      function setSortIndicators() {
+        const all = { name: el.indName, avg: el.indAvg, courses: el.indCourses };
+        Object.values(all).forEach(node => node.textContent = "—");
+        const ind = all[sortKey];
+        if (!ind) return;
+        ind.textContent = sortDir === "asc" ? "▲" : "▼";
+      }
+
+      function render() {
+        setSortIndicators();
+        const visible = getVisibleStudents();
+        el.tbody.innerHTML = "";
+
+        visible.forEach((s) => {
+          if (!expanded.has(s.id)) expanded.set(s.id, false);
+          const isExpanded = expanded.get(s.id);
+
+          const tr = document.createElement("tr");
+          tr.className = "student-row" + (hasFailingCourse(s) ? " bad" : "");
+          tr.dataset.studentId = s.id;
+
+          const tdStudent = document.createElement("td");
+          const wrap = document.createElement("div");
+          wrap.className = "name-cell";
+
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "toggle";
+          toggle.dataset.action = "toggle";
+          toggle.dataset.studentId = s.id;
+          toggle.title = isExpanded ? "Collapse courses" : "Expand courses";
+          toggle.innerHTML = "<span>" + (isExpanded ? "▾" : "▸") + "</span>";
+
+          const name = document.createElement("div");
+          name.innerHTML =
+            "<div style='font-weight:700;'>" + s.name + "</div>" +
+            "<div class='muted' style='font-size:11px; margin-top:2px;'>" +
+            (hasFailingCourse(s) ? "<span class='tag bad'>Below 50 exists</span>" : "<span class='tag ok'>All ≥ 50</span>") +
+            "</div>";
+
+          wrap.appendChild(toggle);
+          wrap.appendChild(name);
+          tdStudent.appendChild(wrap);
+
+          const tdAvg = document.createElement("td");
+          tdAvg.textContent = avgScore(s).toFixed(1);
+
+          const tdCourses = document.createElement("td");
+          tdCourses.textContent = String(s.courses.length);
+
+          const tdNameSort = document.createElement("td");
+          tdNameSort.textContent = s.name;
+
+          tr.appendChild(tdStudent);
+          tr.appendChild(tdAvg);
+          tr.appendChild(tdCourses);
+          tr.appendChild(tdNameSort);
+          el.tbody.appendChild(tr);
+
+          // nested course rows
+          if (isExpanded) {
+            s.courses.forEach((c) => {
+              const trc = document.createElement("tr");
+              trc.className = "course-row" + (c.score < FAIL_THRESHOLD ? " bad" : "");
+              trc.dataset.parentId = s.id;
+
+              const tdCourse = document.createElement("td");
+              tdCourse.className = "indent";
+              tdCourse.innerHTML = "<span class='muted'>Course:</span> " + c.name;
+
+              const tdScore = document.createElement("td");
+              tdScore.textContent = String(c.score);
+
+              const tdStatus = document.createElement("td");
+              tdStatus.innerHTML = c.score < FAIL_THRESHOLD ? "<span class='tag bad'>Fail</span>" : "<span class='tag ok'>Pass</span>";
+
+              const tdBlank = document.createElement("td");
+              tdBlank.textContent = "";
+
+              trc.appendChild(tdCourse);
+              trc.appendChild(tdScore);
+              trc.appendChild(tdStatus);
+              trc.appendChild(tdBlank);
+              el.tbody.appendChild(trc);
+            });
+          }
+        });
+
+        const total = students.length;
+        el.summaryText.textContent = "Showing " + visible.length + " / " + total + " students · Sort: " + sortKey + " (" + sortDir + ")";
+      }
+
+      function toggleStudent(id) {
+        const cur = expanded.get(id) || false;
+        expanded.set(id, !cur);
+        render();
+      }
+
+      function expandAll() {
+        students.forEach(s => expanded.set(s.id, true));
+        render();
+      }
+
+      function collapseAll() {
+        students.forEach(s => expanded.set(s.id, false));
+        render();
+      }
+
+      // event delegation: toggle
+      el.tbody.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action='toggle']");
+        if (!btn) return;
+        const id = btn.dataset.studentId;
+        if (!id) return;
+        toggleStudent(id);
+      });
+
+      // sorting
+      el.tbl.querySelector("thead").addEventListener("click", (e) => {
+        const th = e.target.closest("th.sortable");
+        if (!th) return;
+        const key = th.dataset.sort;
+        if (!key) return;
+        if (sortKey === key) {
+          sortDir = sortDir === "asc" ? "desc" : "asc";
+        } else {
+          sortKey = key;
+          sortDir = "asc";
+        }
+        render();
+      });
+
+      // search
+      el.searchInput.addEventListener("input", () => {
+        query = normalize(el.searchInput.value);
+        render();
+      });
+
+      el.expandAllBtn.addEventListener("click", expandAll);
+      el.collapseAllBtn.addEventListener("click", collapseAll);
+
+      // init default: expand only those with failing course (nice for demo)
+      students.forEach(s => expanded.set(s.id, hasFailingCourse(s)));
+      render();
+      el.searchInput.focus();
+    })();
+  </script>
+</body>
+</html>
+

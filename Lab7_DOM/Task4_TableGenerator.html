@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task 4 - Dynamic Table Generator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0b1220, #020617);
+      color: #e5e7eb;
+      padding: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .app {
+      width: 100%;
+      max-width: 980px;
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,0.22);
+      background: rgba(2,6,23,0.58);
+      box-shadow: 0 26px 100px rgba(2,6,23,0.75);
+      overflow: hidden;
+    }
+    header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+      background: radial-gradient(circle at top left, rgba(30,41,59,0.9), rgba(2,6,23,0.7));
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: 0.02em; }
+    .meta { color: #9ca3af; font-size: 12px; }
+
+    .controls {
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+      gap: 10px;
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+    }
+    input, button {
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(15,23,42,0.85);
+      color: #e5e7eb;
+      padding: 10px 12px;
+      font-size: 12px;
+      outline: none;
+    }
+    input::placeholder { color: rgba(148,163,184,0.7); }
+    button { cursor: pointer; transition: transform 120ms ease, border-color 120ms ease, background 120ms ease; }
+    button:hover { transform: translateY(-1px); border-color: rgba(34,197,94,0.75); background: rgba(2,6,23,0.65); }
+    .msg {
+      padding: 10px 18px;
+      color: #9ca3af;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .msg .err { color: #fecaca; }
+    .msg .ok { color: #bbf7d0; }
+
+    .stage { padding: 16px 18px 20px; overflow: auto; }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148,163,184,0.22);
+      background: rgba(2,6,23,0.55);
+    }
+    td {
+      border-bottom: 1px solid rgba(148,163,184,0.14);
+      border-right: 1px solid rgba(148,163,184,0.14);
+      padding: 10px 10px;
+      font-size: 12px;
+      color: #e5e7eb;
+      transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+    }
+    tr:last-child td { border-bottom: none; }
+    td:last-child { border-right: none; }
+    .alt { background: rgba(15,23,42,0.6); }
+    .cell-hover {
+      background: rgba(56,189,248,0.16) !important;
+      color: #e0f2fe !important;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Task 4 · Dynamic Table Generator</h1>
+        <div class="meta">Validates input · Clears previous table · Alternating rows · JS hover effects</div>
+      </div>
+      <div class="meta" id="summaryText">No table yet</div>
+    </header>
+
+    <div class="controls">
+      <input id="rowsInput" placeholder="Rows (e.g., 5)" inputmode="numeric" />
+      <input id="colsInput" placeholder="Columns (e.g., 4)" inputmode="numeric" />
+      <button id="genBtn">Generate</button>
+    </div>
+
+    <div class="msg" id="msgBox"></div>
+
+    <div class="stage" id="tableStage">
+      <!-- table injected here -->
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const el = {
+        rowsInput: document.getElementById("rowsInput"),
+        colsInput: document.getElementById("colsInput"),
+        genBtn: document.getElementById("genBtn"),
+        msgBox: document.getElementById("msgBox"),
+        tableStage: document.getElementById("tableStage"),
+        summaryText: document.getElementById("summaryText")
+      };
+
+      function setMsg(kind, text) {
+        const cls = kind === "error" ? "err" : "ok";
+        el.msgBox.innerHTML = "<span class='" + cls + "'>" + text + "</span>";
+      }
+
+      function parsePositiveInt(raw) {
+        const n = Number(String(raw).trim());
+        if (!Number.isInteger(n) || n <= 0) return null;
+        return n;
+      }
+
+      function clearStage() {
+        el.tableStage.innerHTML = "";
+      }
+
+      function attachHoverEffects(table) {
+        table.addEventListener("mouseover", (e) => {
+          const td = e.target.closest("td");
+          if (!td || !table.contains(td)) return;
+          td.classList.add("cell-hover");
+        });
+        table.addEventListener("mouseout", (e) => {
+          const td = e.target.closest("td");
+          if (!td || !table.contains(td)) return;
+          td.classList.remove("cell-hover");
+        });
+      }
+
+      function generateTable(rows, cols) {
+        const table = document.createElement("table");
+        for (let r = 1; r <= rows; r++) {
+          const tr = document.createElement("tr");
+          for (let c = 1; c <= cols; c++) {
+            const td = document.createElement("td");
+            td.textContent = "(" + r + ", " + c + ")";
+            td.dataset.row = String(r);
+            td.dataset.col = String(c);
+            if (r % 2 === 0) td.classList.add("alt");
+            tr.appendChild(td);
+          }
+          table.appendChild(tr);
+        }
+        attachHoverEffects(table);
+        return table;
+      }
+
+      function onGenerate() {
+        const rows = parsePositiveInt(el.rowsInput.value);
+        const cols = parsePositiveInt(el.colsInput.value);
+
+        if (rows === null || cols === null) {
+          setMsg("error", "Enter valid positive integers for rows and columns.");
+          el.summaryText.textContent = "Invalid input";
+          return;
+        }
+        if (rows > 25 || cols > 25) {
+          setMsg("error", "Please keep rows/cols ≤ 25 to avoid huge tables.");
+          el.summaryText.textContent = "Too large";
+          return;
+        }
+
+        clearStage(); // clear previous table
+        const table = generateTable(rows, cols);
+        el.tableStage.appendChild(table);
+        setMsg("ok", "Generated a " + rows + " × " + cols + " table. Hover over cells (effect is added via JavaScript).");
+        el.summaryText.textContent = "Table: " + rows + " × " + cols;
+      }
+
+      el.genBtn.addEventListener("click", onGenerate);
+      [el.rowsInput, el.colsInput].forEach(inp => {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") onGenerate();
+        });
+      });
+
+      setMsg("ok", "Enter rows and columns, then click Generate.");
+      el.rowsInput.focus();
+    })();
+  </script>
+</body>
+</html>
+

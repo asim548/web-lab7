@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task 2 - Interactive Quiz with Scoreboard</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0b1220, #020617);
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+    }
+    .app {
+      width: 100%;
+      max-width: 980px;
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,0.22);
+      background: radial-gradient(circle at top left, rgba(30, 41, 59, 0.9), rgba(2, 6, 23, 0.96));
+      box-shadow: 0 30px 110px rgba(2, 6, 23, 0.85);
+      overflow: hidden;
+    }
+    header {
+      padding: 18px 20px 12px;
+      border-bottom: 1px solid rgba(148,163,184,0.22);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+    .meta { color: #9ca3af; font-size: 12px; }
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 0;
+      min-height: 520px;
+    }
+    .left, .right { padding: 18px 20px; }
+    .left { border-right: 1px solid rgba(148,163,184,0.18); }
+
+    .progress-wrap {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148,163,184,0.28);
+      border-radius: 14px;
+      padding: 12px 12px 10px;
+      margin-bottom: 14px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .bar {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.18);
+      border: 1px solid rgba(148,163,184,0.24);
+      overflow: hidden;
+    }
+    .bar > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8);
+      border-radius: 999px;
+      transition: width 220ms ease;
+    }
+
+    .card {
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 16px;
+      background: rgba(2, 6, 23, 0.55);
+      padding: 14px 14px 12px;
+    }
+    .q-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .q-title h2 { margin: 0; font-size: 15px; }
+    .pill {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.45);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .choices { display: grid; gap: 8px; }
+    .choice {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.22);
+      background: rgba(15, 23, 42, 0.75);
+      padding: 10px 10px;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+      user-select: none;
+    }
+    .choice:hover {
+      transform: translateY(-1px);
+      border-color: rgba(56,189,248,0.7);
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .choice input { margin-top: 2px; }
+    .choice .txt { font-size: 13px; color: #e5e7eb; line-height: 1.35; }
+
+    .nav {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid rgba(148,163,184,0.35);
+      background: rgba(2,6,23,0.6);
+      color: #e5e7eb;
+      border-radius: 12px;
+      padding: 9px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: rgba(34,197,94,0.8); background: rgba(15,23,42,0.9); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .primary { border-color: rgba(34,197,94,0.7); background: rgba(34,197,94,0.12); }
+
+    .right h3 { margin: 0 0 10px; font-size: 14px; }
+    .status {
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 12px;
+      margin-bottom: 14px;
+      color: #cbd5e1;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .status strong { color: #e5e7eb; }
+    .grid-mini {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .mini {
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55);
+      padding: 10px;
+    }
+    .mini .k { color: #9ca3af; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; }
+    .mini .v { margin-top: 4px; font-size: 14px; font-weight: 700; }
+    .mini.good .v { color: #86efac; }
+    .mini.bad .v { color: #fca5a5; }
+    .mini.neutral .v { color: #bae6fd; }
+
+    .scoreboard {
+      border-top: 1px solid rgba(148,163,184,0.18);
+      padding: 16px 20px 22px;
+      display: none;
+    }
+    .scoreboard.visible { display: block; }
+    .scoreboard-head {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .scoreboard-head h2 { margin: 0; font-size: 16px; }
+    .note { color: #9ca3af; font-size: 12px; }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.22);
+    }
+    th, td {
+      padding: 10px 10px;
+      font-size: 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+      background: rgba(15, 23, 42, 0.85);
+    }
+    tr:last-child td { border-bottom: none; }
+    .ok { background: rgba(34,197,94,0.12); }
+    .no { background: rgba(239,68,68,0.12); }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.45);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .tag.ok { border-color: rgba(34,197,94,0.55); color: #bbf7d0; }
+    .tag.no { border-color: rgba(239,68,68,0.55); color: #fecaca; }
+
+    @media (max-width: 860px) {
+      .content { grid-template-columns: minmax(0, 1fr); }
+      .left { border-right: none; border-bottom: 1px solid rgba(148,163,184,0.18); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Task 2 · Interactive Quiz</h1>
+        <div class="meta">One question at a time · Progress bar · Dynamic scoreboard</div>
+      </div>
+      <div class="meta" id="headerState">Not submitted</div>
+    </header>
+
+    <div class="content">
+      <section class="left">
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span id="progressText">Progress: 0%</span>
+            <span id="questionCount">Question 1 / 6</span>
+          </div>
+          <div class="bar"><div id="progressFill"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="q-title">
+            <h2 id="questionText">Question</h2>
+            <span class="pill" id="questionMarks">2 marks</span>
+          </div>
+          <div class="choices" id="choicesWrap"></div>
+
+          <div class="nav">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="prevBtn">← Previous</button>
+              <button id="nextBtn">Next →</button>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="clearBtn">Clear choice</button>
+              <button class="primary" id="submitBtn">Submit Quiz</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right">
+        <h3>Live Status</h3>
+        <div class="status" id="statusBox"></div>
+        <div class="grid-mini">
+          <div class="mini neutral">
+            <div class="k">Answered</div>
+            <div class="v" id="answeredCount">0</div>
+          </div>
+          <div class="mini neutral">
+            <div class="k">Remaining</div>
+            <div class="v" id="remainingCount">0</div>
+          </div>
+          <div class="mini neutral">
+            <div class="k">Score</div>
+            <div class="v" id="liveScore">—</div>
+          </div>
+        </div>
+        <p class="meta" style="margin-top:12px;">
+          After submission, a scoreboard table is generated showing your answer, correct answer, and marks.
+          Correct rows are highlighted green; incorrect are red.
+        </p>
+      </aside>
+    </div>
+
+    <section class="scoreboard" id="scoreboard">
+      <div class="scoreboard-head">
+        <h2>Scoreboard</h2>
+        <div class="note" id="finalSummary">—</div>
+      </div>
+      <div id="scoreboardTableWrap"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const quiz = [
+        {
+          text: "Which DOM method is best for selecting a single element by ID?",
+          choices: ["querySelectorAll()", "getElementById()", "getElementsByClassName()", "createElement()"],
+          correctIndex: 1,
+          marks: 2
+        },
+        {
+          text: "What does event delegation rely on?",
+          choices: ["Multiple listeners on each child", "Event bubbling to a parent listener", "setTimeout()", "CSS hover selectors"],
+          correctIndex: 1,
+          marks: 2
+        },
+        {
+          text: "Which property is commonly used to store custom values on elements?",
+          choices: ["element.dataset", "element.customData", "element.payload", "element.values"],
+          correctIndex: 0,
+          marks: 2
+        },
+        {
+          text: "Which API is used for dragging elements between containers in HTML?",
+          choices: ["Fetch API", "Drag and Drop API", "History API", "Geolocation API"],
+          correctIndex: 1,
+          marks: 2
+        },
+        {
+          text: "Which is the safest way to update text content in an element?",
+          choices: ["innerHTML", "outerHTML", "textContent", "document.write()"],
+          correctIndex: 2,
+          marks: 2
+        },
+        {
+          text: "What happens when you call appendChild()?",
+          choices: ["It clones the node and appends the clone", "It moves the node to the new parent", "It deletes the node", "It converts the node into a string"],
+          correctIndex: 1,
+          marks: 2
+        }
+      ];
+
+      const el = {
+        headerState: document.getElementById("headerState"),
+        progressText: document.getElementById("progressText"),
+        questionCount: document.getElementById("questionCount"),
+        progressFill: document.getElementById("progressFill"),
+        questionText: document.getElementById("questionText"),
+        questionMarks: document.getElementById("questionMarks"),
+        choicesWrap: document.getElementById("choicesWrap"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        clearBtn: document.getElementById("clearBtn"),
+        submitBtn: document.getElementById("submitBtn"),
+        statusBox: document.getElementById("statusBox"),
+        answeredCount: document.getElementById("answeredCount"),
+        remainingCount: document.getElementById("remainingCount"),
+        liveScore: document.getElementById("liveScore"),
+        scoreboard: document.getElementById("scoreboard"),
+        scoreboardTableWrap: document.getElementById("scoreboardTableWrap"),
+        finalSummary: document.getElementById("finalSummary")
+      };
+
+      let currentIndex = 0;
+      let submitted = false;
+      const answers = new Array(quiz.length).fill(null); // stores selected index (number) or null
+
+      function totalMarks() {
+        return quiz.reduce((sum, q) => sum + q.marks, 0);
+      }
+
+      function computeScore() {
+        let score = 0;
+        quiz.forEach((q, i) => {
+          if (answers[i] === q.correctIndex) score += q.marks;
+        });
+        return score;
+      }
+
+      function answeredStats() {
+        const answered = answers.filter(a => a !== null).length;
+        return { answered, remaining: quiz.length - answered };
+      }
+
+      function updateProgress() {
+        const { answered, remaining } = answeredStats();
+        const pct = Math.round((answered / quiz.length) * 100);
+        el.progressText.textContent = "Progress: " + pct + "%";
+        el.progressFill.style.width = pct + "%";
+        el.answeredCount.textContent = String(answered);
+        el.remainingCount.textContent = String(remaining);
+        el.liveScore.textContent = submitted ? (computeScore() + " / " + totalMarks()) : "—";
+      }
+
+      function renderQuestion() {
+        const q = quiz[currentIndex];
+        el.questionText.textContent = q.text;
+        el.questionMarks.textContent = q.marks + " marks";
+        el.questionCount.textContent = "Question " + (currentIndex + 1) + " / " + quiz.length;
+
+        el.choicesWrap.innerHTML = "";
+        q.choices.forEach((choice, idx) => {
+          const label = document.createElement("label");
+          label.className = "choice";
+          label.dataset.choiceIndex = String(idx);
+
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = "choice";
+          radio.value = String(idx);
+          radio.checked = answers[currentIndex] === idx;
+          radio.disabled = submitted;
+
+          const span = document.createElement("div");
+          span.className = "txt";
+          span.textContent = choice;
+
+          label.appendChild(radio);
+          label.appendChild(span);
+          el.choicesWrap.appendChild(label);
+        });
+
+        el.prevBtn.disabled = currentIndex === 0 || submitted;
+        el.nextBtn.disabled = currentIndex === quiz.length - 1 || submitted;
+        el.clearBtn.disabled = submitted || answers[currentIndex] === null;
+
+        const { answered, remaining } = answeredStats();
+        el.statusBox.innerHTML =
+          "<strong>Tip:</strong> Select an option, then move next/previous. " +
+          "<br><strong>Answered:</strong> " + answered + " · <strong>Remaining:</strong> " + remaining +
+          "<br><strong>Submit:</strong> Generates a full scoreboard table.";
+      }
+
+      function setAnswer(index) {
+        if (submitted) return;
+        answers[currentIndex] = index;
+        updateProgress();
+        renderQuestion();
+      }
+
+      function clearAnswer() {
+        if (submitted) return;
+        answers[currentIndex] = null;
+        updateProgress();
+        renderQuestion();
+      }
+
+      function renderScoreboard() {
+        const score = computeScore();
+        const max = totalMarks();
+        el.finalSummary.textContent = "Final Score: " + score + " / " + max;
+
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const trh = document.createElement("tr");
+        ["#", "Question", "Your Answer", "Correct Answer", "Marks"].forEach(h => {
+          const th = document.createElement("th");
+          th.textContent = h;
+          trh.appendChild(th);
+        });
+        thead.appendChild(trh);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        quiz.forEach((q, i) => {
+          const userIdx = answers[i];
+          const userText = userIdx === null ? "(No answer)" : q.choices[userIdx];
+          const correctText = q.choices[q.correctIndex];
+          const gotIt = userIdx === q.correctIndex;
+          const earned = gotIt ? q.marks : 0;
+
+          const tr = document.createElement("tr");
+          tr.className = gotIt ? "ok" : "no";
+
+          const tdNum = document.createElement("td");
+          tdNum.textContent = String(i + 1);
+
+          const tdQ = document.createElement("td");
+          tdQ.textContent = q.text;
+
+          const tdU = document.createElement("td");
+          tdU.innerHTML = "<span class='tag " + (gotIt ? "ok" : "no") + "'>" + (gotIt ? "Correct" : "Incorrect") + "</span><br>" + userText;
+
+          const tdC = document.createElement("td");
+          tdC.textContent = correctText;
+
+          const tdM = document.createElement("td");
+          tdM.textContent = earned + " / " + q.marks;
+
+          tr.appendChild(tdNum);
+          tr.appendChild(tdQ);
+          tr.appendChild(tdU);
+          tr.appendChild(tdC);
+          tr.appendChild(tdM);
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        el.scoreboardTableWrap.innerHTML = "";
+        el.scoreboardTableWrap.appendChild(table);
+      }
+
+      el.choicesWrap.addEventListener("click", (e) => {
+        const label = e.target.closest(".choice");
+        if (!label) return;
+        const idx = Number(label.dataset.choiceIndex);
+        if (Number.isNaN(idx)) return;
+        setAnswer(idx);
+      });
+
+      el.prevBtn.addEventListener("click", () => {
+        if (submitted) return;
+        currentIndex = Math.max(0, currentIndex - 1);
+        renderQuestion();
+      });
+
+      el.nextBtn.addEventListener("click", () => {
+        if (submitted) return;
+        currentIndex = Math.min(quiz.length - 1, currentIndex + 1);
+        renderQuestion();
+      });
+
+      el.clearBtn.addEventListener("click", clearAnswer);
+
+      el.submitBtn.addEventListener("click", () => {
+        if (submitted) return;
+        submitted = true;
+        el.headerState.textContent = "Submitted";
+        el.statusBox.innerHTML =
+          "<strong>Submitted!</strong> Scroll down for the scoreboard." +
+          "<br>You can refresh the page to try again.";
+        updateProgress();
+        renderQuestion();
+        renderScoreboard();
+        el.scoreboard.classList.add("visible");
+        el.scoreboard.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      // init
+      updateProgress();
+      renderQuestion();
+    })();
+  </script>
+</body>
+</html>
+
